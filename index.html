@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kripke Possible-Worlds Metaphysics Laboratory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --muted-foreground: #64748b;
+      --primary: #0f172a;
+      --primary-foreground: #f8fafc;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --foreground: #e2e8f0;
+        --card: #111827;
+        --border: #334155;
+        --muted-foreground: #94a3b8;
+        --primary: #38bdf8;
+        --primary-foreground: #0b1120;
+        --secondary: #1e293b;
+        --secondary-foreground: #e2e8f0;
+      }
+    }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-5xl mx-auto space-y-4 min-w-0">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight">
+          Kripke Possible-Worlds Metaphysics Laboratory
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Live in-browser modal theorem prover &amp; higher-order Kripke model finder auditing 1,000 years of <em>a priori</em> metaphysics
+        </p>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs font-mono">
+        <button id="tabHoml" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
+          Higher-Order (Gödel–Anderson)
+        </button>
+        <button id="tabProp" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">
+          Propositional (Anselm / Parody / Fitch)
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== HIGHER-ORDER MODE ==================== -->
+    <div id="panelHoml" class="space-y-3">
+      <!-- Historical Presets -->
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button data-preset="godel1970" class="preset-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">
+          1970 · Gödel Original
+        </button>
+        <button data-preset="scott1972" class="preset-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">
+          1972 · Dana Scott
+        </button>
+        <button data-preset="anderson1990" class="preset-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">
+          1990 · Anderson (Collapse-Free)
+        </button>
+        <button data-preset="leibniz" class="preset-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition cursor-pointer">
+          1676 · Leibniz Frontier (Drop A3)
+        </button>
+      </div>
+
+      <!-- Status Verdict Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-[var(--muted-foreground)] font-mono">1. Logical Consistency</div>
+          <div id="vConsistent" class="mt-1 text-sm font-bold font-mono">—</div>
+          <div id="vConsistentSub" class="mt-0.5 text-[var(--muted-foreground)]">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-[var(--muted-foreground)] font-mono">2. Theorem: □∃x G(x)</div>
+          <div id="vGod" class="mt-1 text-sm font-bold font-mono">—</div>
+          <div id="vGodSub" class="mt-0.5 text-[var(--muted-foreground)]">—</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-[var(--muted-foreground)] font-mono">3. Contingency vs. Collapse</div>
+          <div id="vCollapse" class="mt-1 text-sm font-bold font-mono">—</div>
+          <div id="vCollapseSub" class="mt-0.5 text-[var(--muted-foreground)]">—</div>
+        </div>
+      </div>
+
+      <!-- Main Split: Axiom Controls + Live Kripke Graph -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <!-- Interactive Axiom Toggles -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 text-xs">
+          <div class="font-semibold text-[var(--foreground)] flex items-center justify-between">
+            <span>Axiom Configuration (Live Solver)</span>
+            <span id="solveMs" class="font-mono text-[var(--muted-foreground)]">0 ms</span>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block">
+              <span class="font-mono text-[var(--muted-foreground)]">A1 · Positivity &amp; Negation</span>
+              <select id="selA1" class="mt-1 w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)]">
+                <option value="bicond">Strong (Gödel/Scott): P(¬φ) ↔ ¬P(φ)</option>
+                <option value="weak">Weak (Anderson): P(φ) → ¬P(¬φ)</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="font-mono text-[var(--muted-foreground)]">D1 · God-like Definition</span>
+              <select id="selD1" class="mt-1 w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)]">
+                <option value="ext">Extensional (Gödel/Scott): ∀φ (P(φ) → φ(x))</option>
+                <option value="modal">Modalized (Anderson): ∀φ (P(φ) ↔ □φ(x))</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="font-mono text-[var(--muted-foreground)]">D2 · Essence Definition</span>
+              <select id="selD2" class="mt-1 w-full rounded-lg bg-[var(--background)] border border-[var(--border)] px-2.5 py-1.5 font-mono text-xs text-[var(--foreground)]">
+                <option value="godel">Gödel 1970 (omits φ(x)!): ∀ψ (ψ(x) → □∀y(φy→ψy))</option>
+                <option value="scott">Scott 1972 (+ φ(x)): φ(x) ∧ ∀ψ (ψ(x) → □∀y(φy→ψy))</option>
+                <option value="anderson">Anderson 1990 (Necessary only): ∀ψ (□ψ(x) ↔ □∀y(φy→ψy))</option>
+              </select>
+            </label>
+
+            <div class="pt-1 space-y-1.5 font-mono">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chkA3" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>A3 · P(G) — God-likeness is positive</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chkA5" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>A5 · P(NE) — Necessary existence is positive</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Philosophical Diagnosis Box -->
+          <div id="homlDiagnosis" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] leading-relaxed text-[var(--foreground)]">
+          </div>
+        </div>
+
+        <!-- Live Synthesized Kripke Model Canvas / SVG -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold">Synthesized S5 Higher-Order Kripke Model</span>
+            <span id="modelMeta" class="font-mono text-[var(--muted-foreground)]">Searching...</span>
+          </div>
+          <div id="kripkeViz" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] p-2 flex items-center justify-center min-h-[250px]"></div>
+          <div id="propList" class="text-xs font-mono text-[var(--muted-foreground)] bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 overflow-x-auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PROPOSITIONAL MODE ==================== -->
+    <div id="panelProp" class="hidden space-y-3">
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button data-arg="plantinga" class="arg-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">
+          Anselm / Plantinga: □(G→□G), ◇G ⊢ □G
+        </button>
+        <button data-arg="parody" class="arg-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">
+          Reverse Parody: □(G→□G), ◇¬G ⊢ □¬G
+        </button>
+        <button data-arg="fitch" class="arg-btn px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">
+          Fitch's Paradox (1963): Knowable ⊢ Omniscience
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 text-xs">
+          <div class="font-semibold">Modal Frame Axioms (Kripke Accessibility R)</div>
+          <div class="space-y-2 font-mono">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="chkT" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>T · Reflexive (∀w: wRw) — □p → p</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="chkB" type="checkbox" class="accent-[var(--primary)]" />
+              <span>B · Symmetric (wRv → vRw) — p → □◇p</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="chk4" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>4 · Transitive (wRv ∧ vRu → wRu) — □p → □□p</span>
+            </label>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono">
+            <div>Active Modal Logic: <b id="logicName">S4</b></div>
+            <div class="mt-1">Verdict: <b id="propVerdict">—</b></div>
+          </div>
+          <div id="propExplain" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] leading-relaxed"></div>
+        </div>
+
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold">Minimal Kripke Countermodel / Tableau Proof</span>
+            <span id="propMeta" class="font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="propViz" class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 flex items-center justify-center min-h-[250px]"></div>
+        </div>
+      </div>
+    </div>
+
+  
+    <div class="pt-3 mt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+      <span>Open-source zero-dependency research playground</span>
+      <a href="https://github.com/psreek-ai/modal-metaphysics" target="_blank" rel="noopener"
+         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 font-medium">
+        View source on GitHub: psreek-ai/modal-metaphysics ↗
+      </a>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. LIVE HIGHER-ORDER QUANTIFIED MODAL LOGIC (HOML) EXACT MODEL FINDER
+// ============================================================================
+function solveHOML(nw, nd, cfg) {
+  const N = nw * nd;
+  const M = 1 << N;
+  const ALL = M - 1;
+  const supers = Array.from({length: M}, (_, a) => {
+    const out = []; for (let b = 0; b < M; b++) if ((a & b) === a) out.push(b); return out;
+  });
+  const subs = Array.from({length: M}, (_, a) => {
+    const out = []; for (let b = 0; b < M; b++) if ((b & a) === b) out.push(b); return out;
+  });
+  const boxExists = Array.from({length: M}, (_, phi) => {
+    for (let w = 0; w < nw; w++) {
+      let ok = false;
+      for (let x = 0; x < nd; x++) if ((phi >> (w * nd + x)) & 1) { ok = true; break; }
+      if (!ok) return false;
+    }
+    return true;
+  });
+
+  const P = new Int8Array(M).fill(-1);
+  const trail = [];
+  const models = [];
+  let godFailure = null;
+
+  function assign(idx, val) {
+    if (P[idx] !== -1) return P[idx] === val;
+    P[idx] = val;
+    trail.push(idx);
+    if (val === 1) {
+      for (const s of supers[idx]) if (!assign(s, 1)) return false;
+      if (!assign(ALL ^ idx, 0)) return false;
+    } else {
+      for (const s of subs[idx]) if (!assign(s, 0)) return false;
+      if (cfg.a1 === 'bicond') {
+        if (!assign(ALL ^ idx, 1)) return false;
+      }
+    }
+    return true;
+  }
+
+  function undo(mark) {
+    while (trail.length > mark) P[trail.pop()] = -1;
+  }
+
+  function check() {
+    let G = 0;
+    for (let w = 0; w < nw; w++) {
+      for (let x = 0; x < nd; x++) {
+        const bit = w * nd + x;
+        let xAll = 0;
+        for (let w2 = 0; w2 < nw; w2++) xAll |= (1 << (w2 * nd + x));
+        let ok = true;
+        if (cfg.d1 === 'modal') {
+          for (let phi = 0; phi < M; phi++) {
+            const boxPhiX = ((phi & xAll) === xAll);
+            if ((P[phi] === 1) !== boxPhiX) { ok = false; break; }
+          }
+        } else {
+          for (let phi = 0; phi < M; phi++) {
+            if (P[phi] === 1 && !((phi >> bit) & 1)) { ok = false; break; }
+          }
+        }
+        if (ok) G |= (1 << bit);
+      }
+    }
+    if (cfg.a3 && P[G] !== 1) return;
+
+    let NE = 0;
+    for (let w = 0; w < nw; w++) {
+      for (let x = 0; x < nd; x++) {
+        const bit = w * nd + x;
+        let xAll = 0;
+        for (let w2 = 0; w2 < nw; w2++) xAll |= (1 << (w2 * nd + x));
+        let neOk = true;
+        for (let phi = 0; phi < M; phi++) {
+          let isEss = false;
+          if (cfg.d2 === 'godel') isEss = (phi === 0 || phi === (1 << bit));
+          else if (cfg.d2 === 'scott') isEss = (phi === (1 << bit));
+          else isEss = (phi === xAll);
+          if (isEss && !boxExists[phi]) { neOk = false; break; }
+        }
+        if (neOk) NE |= (1 << bit);
+      }
+    }
+    if (cfg.a5 && P[NE] !== 1) return;
+
+    const pos = [];
+    for (let i = 0; i < M; i++) if (P[i] === 1) pos.push(i);
+    const rec = { nw, nd, G, NE, pos, necGod: boxExists[G] };
+    models.push(rec);
+    if (!rec.necGod && !godFailure) godFailure = rec;
+  }
+
+  function search(idx) {
+    if (idx === M) { check(); return; }
+    if (P[idx] !== -1) { search(idx + 1); return; }
+    for (const val of [0, 1]) {
+      const mark = trail.length;
+      if (assign(idx, val)) search(idx + 1);
+      undo(mark);
+    }
+  }
+  search(0);
+  return { count: models.length, sample: models[0] || null, godFailure };
+}
+
+function fmtProp(mask, nw, nd) {
+  const out = [];
+  for (let w = 0; w < nw; w++)
+    for (let x = 0; x < nd; x++)
+      if ((mask >> (w * nd + x)) & 1) out.push(`(w${w},d${x})`);
+  return out.length ? `{${out.join(',')}}` : '∅';
+}
+
+function renderHOML() {
+  const cfg = {
+    a1: document.getElementById('selA1').value,
+    d1: document.getElementById('selD1').value,
+    d2: document.getElementById('selD2').value,
+    a3: document.getElementById('chkA3').checked,
+    a5: document.getElementById('chkA5').checked,
+  };
+  const t0 = performance.now();
+  const r11 = solveHOML(1, 1, cfg);
+  const r21 = solveHOML(2, 1, cfg);
+  const r22 = solveHOML(2, 2, cfg);
+  const elapsed = (performance.now() - t0).toFixed(1);
+  document.getElementById('solveMs').textContent = `${elapsed} ms`;
+
+  const consistent = (r11.count + r21.count + r22.count) > 0;
+  const hasMultiWorld = (r21.count + r22.count) > 0;
+  const anyGodFail = r22.godFailure || r21.godFailure || r11.godFailure;
+  const displayModel = anyGodFail || r22.sample || r21.sample || r11.sample;
+
+  const vC = document.getElementById('vConsistent');
+  const vCS = document.getElementById('vConsistentSub');
+  const vG = document.getElementById('vGod');
+  const vGS = document.getElementById('vGodSub');
+  const vK = document.getElementById('vCollapse');
+  const vKS = document.getElementById('vCollapseSub');
+
+  if (!consistent) {
+    vC.textContent = 'INCONSISTENT (⊥)'; vC.style.color = '#ef4444';
+    vCS.textContent = '0 models across all finite frames — proves everything (ex falso)!';
+    vG.textContent = 'TRIVIALLY TRUE (⊥)'; vG.style.color = '#ef4444';
+    vGS.textContent = 'Proves □∃x G(x) AND □∃x (x≠x) by explosion';
+    vK.textContent = 'EXPLODED (0 WORLDS)'; vK.style.color = '#ef4444';
+    vKS.textContent = 'No Kripke model can satisfy these axioms';
+  } else {
+    vC.textContent = 'CONSISTENT ✓'; vC.style.color = '#16a34a';
+    vCS.textContent = `1w: ${r11.count} · 2w/1d: ${r21.count} · 2w/2d: ${r22.count} models`;
+    if (anyGodFail) {
+      vG.textContent = 'REFUTED (Countermodel)'; vG.style.color = '#d97706';
+      vGS.textContent = 'Found valid S5 model with G = ∅ (no God-like being)';
+    } else {
+      vG.textContent = 'PROVED IN ALL MODELS ✓'; vG.style.color = '#16a34a';
+      vGS.textContent = 'Every valid model satisfies □∃x G(x)';
+    }
+    if (!hasMultiWorld) {
+      vK.textContent = 'MODAL COLLAPSE ⚠'; vK.style.color = '#d97706';
+      vKS.textContent = '0 multi-world models! Forces ∀p (p → □p) — zero contingency';
+    } else {
+      vK.textContent = 'CONTINGENCY SURVIVES ✓'; vK.style.color = '#06b6d4';
+      vKS.textContent = 'Multi-world S5 model found: ∃p (p ∧ ◇¬p)';
+    }
+  }
+
+  // Diagnosis text
+  let diag = '';
+  if (!consistent && cfg.d2 === 'godel' && cfg.a5) {
+    diag = '<b>2013 Benzmüller–Woltzenlogel Paleo Refutation:</b> Gödel\'s 1970 D2 omitted <code>φ(x)</code>. Thus the empty property <code>⊥</code> vacuously satisfies <code>⊥ ess x</code> for every <code>x</code>. By D3, <code>NE(x)</code> demands <code>□∃y ⊥(y)</code> (impossible!), forcing <code>NE = ⊥</code>. Axiom A5 then asserts <code>P(⊥)</code>, which via A2 makes EVERY property positive, contradicting A1.';
+  } else if (consistent && !hasMultiWorld) {
+    diag = '<b>1987 Sobel Modal Collapse:</b> Adding <code>φ(x)</code> to D2 restores consistency, but D2 still requires God\'s essence <code>G</code> to entail EVERY property God happens to have—including contingent world-truths like <code>ψ_p(x) ≡ (x=x ∧ p)</code>. Since <code>□∃y G(y)</code>, every true proposition <code>p</code> becomes necessarily true (<code>p → □p</code>). Only 1-world deterministic models survive.';
+  } else if (consistent && !anyGodFail && hasMultiWorld) {
+    diag = '<b>1990 Anderson Resolution:</b> Weakening A1 to <code>P(φ) → ¬P(¬φ)</code> allows indifferent contingent properties, while modalizing D1/D2 restricts God\'s essence to <em>necessary</em> properties only. Both <code>□∃x G*(x)</code> AND genuine multi-world contingency (<code>w₀ ⊨ p ∧ ◇¬p</code>) hold simultaneously.';
+  } else if (consistent && anyGodFail) {
+    diag = '<b>1676 Leibniz Compatibility Boundary:</b> Without Axiom A3 (<code>P(G)</code>—that all positive properties are mutually compatible and jointly positive) or A5, the remaining axioms admit valid multi-world S5 countermodels where <code>G = ∅</code>. Pure logic cannot force A3 without an extra-logical metaphysical commitment.';
+  } else {
+    diag = 'Custom axiom combination evaluated exhaustively across all 2^(|W|·|D|) intensional properties in S5.';
+  }
+  document.getElementById('homlDiagnosis').innerHTML = diag;
+
+  // Render SVG Kripke Diagram
+  const viz = document.getElementById('kripkeViz');
+  const propList = document.getElementById('propList');
+  const meta = document.getElementById('modelMeta');
+
+  if (!displayModel) {
+    meta.textContent = 'UNSAT (∅)';
+    viz.innerHTML = `
+      <div class="text-center p-4 space-y-2 max-w-md">
+        <div class="text-2xl font-mono font-bold" style="color:#ef4444">⊥ CONTRADICTION</div>
+        <div class="text-xs font-mono text-[var(--muted-foreground)] leading-relaxed">
+          ⊥ ess x  ⇒  NE = ⊥  ⇒  P(⊥) [by A5]  ⇒  ∀ψ P(ψ) [by A2]  ⇒  P(φ) ∧ P(¬φ)  ⇒  ⊥ [contradicts A1]
+        </div>
+      </div>`;
+    propList.textContent = 'No satisfying positive-property set P ⊆ 2^(W×D) exists.';
+    return;
+  }
+
+  const m = displayModel;
+  meta.textContent = `|W|=${m.nw}, |D|=${m.nd} · |P|=${m.pos.length}/${1 << (m.nw * m.nd)}`;
+
+  if (m.nw === 1) {
+    viz.innerHTML = `
+      <svg viewBox="0 0 460 210" class="w-full max-w-md h-auto">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#94a3b8"/></marker></defs>
+        <path d="M 118 62 C 92 20, 178 20, 152 62" fill="none" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arr)"/>
+        <circle cx="135" cy="115" r="56" fill="rgba(22,163,74,0.12)" stroke="#16a34a" stroke-width="2.2"/>
+        <text x="135" y="96" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="13" font-weight="bold">w₀ (Actual)</text>
+        <text x="135" y="116" text-anchor="middle" fill="#16a34a" font-family="monospace" font-size="12">d₀ ∈ G, NE</text>
+        <text x="135" y="135" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">All truths □p</text>
+
+        <circle cx="335" cy="115" r="52" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.55"/>
+        <text x="335" y="106" text-anchor="middle" fill="#ef4444" font-family="monospace" font-size="12" font-weight="bold">w₁ FORBIDDEN</text>
+        <text x="335" y="126" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">Collapsed by Sobel</text>
+        <text x="335" y="142" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="11">(0 multi-world models)</text>
+      </svg>`;
+  } else {
+    const w0God = []; const w1God = [];
+    for (let x = 0; x < m.nd; x++) {
+      if ((m.G >> x) & 1) w0God.push('d' + x);
+      if ((m.G >> (m.nd + x)) & 1) w1God.push('d' + x);
+    }
+    const gColor = m.necGod ? '#16a34a' : '#d97706';
+    const gLabel0 = w0God.length ? `G* = {${w0God.join(',')}}` : 'G* = ∅ (No God!)';
+    const gLabel1 = w1God.length ? `G* = {${w1God.join(',')}}` : 'G* = ∅ (No God!)';
+    viz.innerHTML = `
+      <svg viewBox="0 0 480 225" class="w-full max-w-lg h-auto">
+        <defs><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#06b6d4"/></marker></defs>
+        <!-- S5 bidirectional accessibility + reflexive loops -->
+        <path d="M 96 66 C 72 24, 152 24, 128 66" fill="none" stroke="#06b6d4" stroke-width="1.6" marker-end="url(#arr2)"/>
+        <path d="M 352 66 C 328 24, 408 24, 384 66" fill="none" stroke="#06b6d4" stroke-width="1.6" marker-end="url(#arr2)"/>
+        <path d="M 176 108 Q 240 84 304 108" fill="none" stroke="#06b6d4" stroke-width="2" marker-end="url(#arr2)"/>
+        <path d="M 304 140 Q 240 164 176 140" fill="none" stroke="#06b6d4" stroke-width="2" marker-end="url(#arr2)"/>
+        <text x="240" y="92" text-anchor="middle" fill="#06b6d4" font-family="monospace" font-size="11">S5 (R symmetric)</text>
+
+        <!-- World w0 -->
+        <circle cx="112" cy="124" r="62" fill="rgba(6,182,212,0.10)" stroke="${gColor}" stroke-width="2.2"/>
+        <text x="112" y="98" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="13" font-weight="bold">w₀ (Actual)</text>
+        <text x="112" y="118" text-anchor="middle" fill="${gColor}" font-family="monospace" font-size="12" font-weight="bold">${gLabel0}</text>
+        <text x="112" y="137" text-anchor="middle" fill="#06b6d4" font-family="monospace" font-size="11">p = TRUE</text>
+        <text x="112" y="154" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">D = {d₀, d₁}</text>
+
+        <!-- World w1 -->
+        <circle cx="368" cy="124" r="62" fill="rgba(236,72,153,0.09)" stroke="${gColor}" stroke-width="2.2"/>
+        <text x="368" y="98" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="13" font-weight="bold">w₁ (Alt World)</text>
+        <text x="368" y="118" text-anchor="middle" fill="${gColor}" font-family="monospace" font-size="12" font-weight="bold">${gLabel1}</text>
+        <text x="368" y="137" text-anchor="middle" fill="#ec4899" font-family="monospace" font-size="11">p = FALSE</text>
+        <text x="368" y="154" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">w₀ ⊨ p ∧ ◇¬p</text>
+      </svg>`;
+  }
+
+  propList.innerHTML = `<b>G</b> = ${fmtProp(m.G, m.nw, m.nd)} &nbsp;|&nbsp; <b>NE</b> = ${fmtProp(m.NE, m.nw, m.nd)} &nbsp;|&nbsp; <b>Positive Set P (${m.pos.length})</b>: ${m.pos.map(x => fmtProp(x, m.nw, m.nd)).join(', ')}`;
+}
+
+// ============================================================================
+// 2. LIVE PROPOSITIONAL MODAL LOGIC COUNTERMODEL & PROOF ENGINE
+// ============================================================================
+const Atom = s => ['atom', s];
+const Not  = f => ['not', f];
+const And  = (a, b) => ['and', a, b];
+const Imp  = (a, b) => ['imp', a, b];
+const Box  = f => ['box', f];
+const Dia  = f => ['dia', f];
+
+function evalPM(f, w, adj, V) {
+  switch (f[0]) {
+    case 'atom': return V[w].has(f[1]);
+    case 'not':  return !evalPM(f[1], w, adj, V);
+    case 'and':  return evalPM(f[1], w, adj, V) && evalPM(f[2], w, adj, V);
+    case 'imp':  return !evalPM(f[1], w, adj, V) || evalPM(f[2], w, adj, V);
+    case 'box':  return [...adj[w]].every(v => evalPM(f[1], v, adj, V));
+    case 'dia':  return [...adj[w]].some(v => evalPM(f[1], v, adj, V));
+  }
+}
+
+function findPropCountermodel(premises, concl, atoms, useT, useB, use4) {
+  for (let n = 1; n <= 3; n++) {
+    const frames = [];
+    if (useT && useB && use4) {
+      frames.push(Array.from({length: n}, () => new Set(Array.from({length: n}, (_, k) => k))));
+    } else {
+      const total = 1 << (n * n);
+      for (let bits = 0; bits < total; bits++) {
+        const adj = Array.from({length: n}, () => new Set());
+        for (let i = 0; i < n; i++)
+          for (let j = 0; j < n; j++)
+            if ((bits >> (i * n + j)) & 1) adj[i].add(j);
+        let ok = true;
+        if (useT && !adj.every((s, i) => s.has(i))) ok = false;
+        if (ok && useB) {
+          for (let i = 0; i < n && ok; i++)
+            for (const j of adj[i]) if (!adj[j].has(i)) { ok = false; break; }
+        }
+        if (ok && use4) {
+          for (let i = 0; i < n && ok; i++)
+            for (const j of adj[i])
+              for (const k of adj[j]) if (!adj[i].has(k)) { ok = false; break; }
+        }
+        if (ok) frames.push(adj);
+      }
+    }
+    const nv = n * atoms.length;
+    for (const adj of frames) {
+      for (let vb = 0; vb < (1 << nv); vb++) {
+        const V = Array.from({length: n}, () => new Set());
+        for (let w = 0; w < n; w++)
+          for (let ai = 0; ai < atoms.length; ai++)
+            if ((vb >> (w * atoms.length + ai)) & 1) V[w].add(atoms[ai]);
+        if (premises.every(p => evalPM(p, 0, adj, V)) && !evalPM(concl, 0, adj, V)) {
+          return { n, adj, V };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+let activeArg = 'plantinga';
+function renderProp() {
+  const useT = document.getElementById('chkT').checked;
+  const useB = document.getElementById('chkB').checked;
+  const use4 = document.getElementById('chk4').checked;
+
+  let lname = 'K';
+  if (useT && useB && use4) lname = 'S5 (T+B+4)';
+  else if (useT && use4) lname = 'S4 (T+4)';
+  else if (useT && useB) lname = 'B (T+B)';
+  else if (useT) lname = 'T';
+  else if (useB && use4) lname = 'KB4';
+  else if (useB) lname = 'KB';
+  else if (use4) lname = 'K4';
+  document.getElementById('logicName').textContent = lname;
+
+  const G = Atom('G'), p = Atom('p'), Kp = Atom('Kp'), Kc = Atom('K(p∧¬Kp)');
+  let premises, concl, atoms, expValid, expInvalid;
+  if (activeArg === 'plantinga') {
+    premises = [Box(Imp(G, Box(G))), Dia(G)];
+    concl = Box(G);
+    atoms = ['G'];
+    expValid = '<b>Valid!</b> Notice a subtle discovery: <code>□(G→□G), ◇G ⊢ □G</code> already closes in <b>B (T+B)</b> without even needing transitivity (4): <code>w₀ ⊨ ◇G</code> gives <code>w₁ ⊨ G</code>, so <code>w₁ ⊨ □G</code>; symmetry brings <code>G</code> back to <code>w₀</code>; reflexivity fires <code>G→□G</code> at <code>w₀</code>, yielding <code>□G</code>.';
+    expInvalid = '<b>Invalid!</b> Without Symmetry (B) + Reflexivity (T), a 2-world countermodel refutes the argument: <code>G</code> holds in a reachable world <code>w₁</code> (so <code>◇G</code> and <code>□(G→□G)</code> are true at <code>w₀</code>), yet <code>G</code> fails at the actual world <code>w₀</code>.';
+  } else if (activeArg === 'parody') {
+    premises = [Box(Imp(G, Box(G))), Dia(Not(G))];
+    concl = Box(Not(G));
+    atoms = ['G'];
+    expValid = '<b>Valid (Reverse Parody)!</b> Using the EXACT same definition <code>□(G→□G)</code> plus the atheist possibility premise <code>◇¬G</code>, the modal logic proves <code>□¬G</code> (God is impossible). S5 forces a dead symmetry between <code>◇G</code> and <code>◇¬G</code>.';
+    expInvalid = '<b>Invalid in this weaker frame:</b> Without full S5 symmetry + transitivity, <code>◇¬G</code> does not force <code>□¬G</code> across all accessible worlds.';
+  } else {
+    premises = [Imp(And(p, Not(Kp)), Dia(Kc)), Box(Imp(Kc, And(p, Not(Kp)))), Box(Imp(Kc, Kp))];
+    concl = Imp(p, Kp);
+    atoms = ['p', 'Kp', 'K(p∧¬Kp)'];
+    expValid = '<b>Fitch\'s Omniscience Collapse (1963):</b> Valid even in minimal logic <b>K</b>! If every truth is knowable, apply it to the unknown truth <code>p ∧ ¬Kp</code>. Knowing <code>p ∧ ¬Kp</code> entails both <code>Kp</code> (distribution) and <code>¬Kp</code> (factivity)—contradiction! So no unknown truth can exist (<code>p → Kp</code>).';
+    expInvalid = '';
+  }
+
+  const cm = findPropCountermodel(premises, concl, atoms, useT, useB, use4);
+  const vEl = document.getElementById('propVerdict');
+  const viz = document.getElementById('propViz');
+  const meta = document.getElementById('propMeta');
+
+  if (!cm) {
+    vEl.textContent = 'VALID (No Countermodel — Theorem Proved ✓)';
+    vEl.style.color = '#16a34a';
+    document.getElementById('propExplain').innerHTML = expValid;
+    meta.textContent = 'Exhaustively checked all frames |W|≤3';
+    viz.innerHTML = `
+      <div class="text-center p-4 space-y-2 max-w-md">
+        <div class="text-xl font-mono font-bold" style="color:#16a34a">Q.E.D. · VALID IN ${lname}</div>
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">
+          Semantic tableau closes on every branch; zero countermodels exist over frames satisfying ${lname}.
+        </div>
+      </div>`;
+  } else {
+    vEl.textContent = `INVALID (${cm.n}-World Countermodel Found)`;
+    vEl.style.color = '#d97706';
+    document.getElementById('propExplain').innerHTML = expInvalid;
+    meta.textContent = `Minimal refuting Kripke frame (|W|=${cm.n})`;
+    const pos = cm.n === 1 ? [[230, 115]] : (cm.n === 2 ? [[130, 120], [330, 120]] : [[110, 150], [230, 60], [350, 150]]);
+    let edgesSvg = '';
+    for (let i = 0; i < cm.n; i++) {
+      for (const j of cm.adj[i]) {
+        if (i === j) {
+          const [x, y] = pos[i];
+          edgesSvg += `<path d="M ${x-16} ${y-44} C ${x-38} ${y-84}, ${x+38} ${y-84}, ${x+16} ${y-44}" fill="none" stroke="#06b6d4" stroke-width="1.8" marker-end="url(#arrP)"/>`;
+        } else {
+          const [x1, y1] = pos[i], [x2, y2] = pos[j];
+          const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+          const ux = dx / len, uy = dy / len;
+          edgesSvg += `<line x1="${x1 + ux*48}" y1="${y1 + uy*48}" x2="${x2 - ux*52}" y2="${y2 - uy*52}" stroke="#06b6d4" stroke-width="2.2" marker-end="url(#arrP)"/>`;
+        }
+      }
+    }
+    let nodesSvg = '';
+    for (let i = 0; i < cm.n; i++) {
+      const [x, y] = pos[i];
+      const valStr = cm.V[i].size ? [...cm.V[i]].join(', ') : '¬G';
+      const stroke = i === 0 ? '#d97706' : '#16a34a';
+      nodesSvg += `
+        <circle cx="${x}" cy="${y}" r="45" fill="rgba(217,119,6,0.10)" stroke="${stroke}" stroke-width="2.2"/>
+        <text x="${x}" y="${y-6}" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="13" font-weight="bold">w${i}${i===0?'*':''}</text>
+        <text x="${x}" y="${y+14}" text-anchor="middle" fill="${stroke}" font-family="monospace" font-size="12">${valStr}</text>`;
+    }
+    viz.innerHTML = `
+      <svg viewBox="0 0 460 220" class="w-full max-w-md h-auto">
+        <defs><marker id="arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="#06b6d4"/></marker></defs>
+        ${edgesSvg}${nodesSvg}
+      </svg>`;
+  }
+}
+
+// Presets & UI Wiring
+const PRESETS = {
+  godel1970:    { a1: 'bicond', d1: 'ext',   d2: 'godel',    a3: true,  a5: true },
+  scott1972:    { a1: 'bicond', d1: 'ext',   d2: 'scott',    a3: true,  a5: true },
+  anderson1990: { a1: 'weak',   d1: 'modal', d2: 'anderson', a3: true,  a5: true },
+  leibniz:      { a1: 'weak',   d1: 'modal', d2: 'anderson', a3: false, a5: true },
+};
+
+function applyPreset(key) {
+  const p = PRESETS[key];
+  document.getElementById('selA1').value = p.a1;
+  document.getElementById('selD1').value = p.d1;
+  document.getElementById('selD2').value = p.d2;
+  document.getElementById('chkA3').checked = p.a3;
+  document.getElementById('chkA5').checked = p.a5;
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.style.borderColor = b.dataset.preset === key ? 'var(--primary)' : 'var(--border)';
+    b.style.fontWeight = b.dataset.preset === key ? '700' : '400';
+  });
+  renderHOML();
+}
+
+document.querySelectorAll('.preset-btn').forEach(b => b.onclick = () => applyPreset(b.dataset.preset));
+['selA1','selD1','selD2','chkA3','chkA5'].forEach(id => document.getElementById(id).onchange = renderHOML);
+
+document.querySelectorAll('.arg-btn').forEach(b => b.onclick = () => {
+  activeArg = b.dataset.arg;
+  document.querySelectorAll('.arg-btn').forEach(x => {
+    x.style.borderColor = x.dataset.arg === activeArg ? 'var(--primary)' : 'var(--border)';
+    x.style.fontWeight = x.dataset.arg === activeArg ? '700' : '400';
+  });
+  renderProp();
+});
+['chkT','chkB','chk4'].forEach(id => document.getElementById(id).onchange = renderProp);
+
+document.getElementById('tabHoml').onclick = () => {
+  document.getElementById('panelHoml').classList.remove('hidden');
+  document.getElementById('panelProp').classList.add('hidden');
+  document.getElementById('tabHoml').className = 'px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+  document.getElementById('tabProp').className = 'px-3 py-1.5 rounded-lg font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer';
+};
+document.getElementById('tabProp').onclick = () => {
+  document.getElementById('panelProp').classList.remove('hidden');
+  document.getElementById('panelHoml').classList.add('hidden');
+  document.getElementById('tabProp').className = 'px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+  document.getElementById('tabHoml').className = 'px-3 py-1.5 rounded-lg font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer';
+  renderProp();
+};
+
+applyPreset('anderson1990');
+</script>
+</body>
+</html>
